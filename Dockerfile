@@ -92,6 +92,21 @@ RUN set -eux; \
       >/etc/hermes-image-release; \
     rm -f /tmp/hermes-install.sh
 
+# Pin the migrated messaging plugins to this Hermes release and build their
+# dependencies into the same PM environment that the gateway will select.
+RUN set -eu; \
+    cd /root/.hermes/hermes-agent; \
+    mkdir -p /opt/hermes-image/channel-plugins; \
+    for plugin in dingtalk weixin qqbot; do \
+      pin=$(sed -n 's/^sha: //p' "plugin-catalog/${plugin}.yaml"); \
+      test "${#pin}" -eq 40; \
+      /root/.local/bin/hermes plugins install "$plugin" --ref "$pin" --yes-deps --enable; \
+      test -s "/root/.hermes/plugins/$plugin/plugin.yaml"; \
+      cp -a "/root/.hermes/plugins/$plugin" "/opt/hermes-image/channel-plugins/$plugin"; \
+    done; \
+    runtime_python=$(/usr/bin/python3 -c 'from pathlib import Path; from pm.environments import selected_venv; print(selected_venv(Path.cwd()) / "bin/python")'); \
+    "$runtime_python" -c 'import aiohttp, cryptography, dingtalk_stream, websockets; from importlib.metadata import version; assert version("dingtalk-stream") == "0.24.3" and version("websockets") == "15.0.1"'
+
 # Bake PM's locked runtime into the image. The compatibility paths remain stable.
 COPY image-python.sh /opt/hermes-image/python
 RUN set -eux; \
