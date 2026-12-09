@@ -90,11 +90,7 @@ RUN set -eux; \
     printf 'release=%s\nversion=%s\ncommit=%s\n' \
       "${HERMES_RELEASE}" "${HERMES_VERSION}" "${HERMES_COMMIT}" \
       >/etc/hermes-image-release; \
-    rm -f /tmp/hermes-install.sh
-
-# Pin the migrated messaging plugins to this Hermes release and build their
-# dependencies into the same PM environment that the gateway will select.
-RUN set -eu; \
+    rm -f /tmp/hermes-install.sh; \
     cd /root/.hermes/hermes-agent; \
     mkdir -p /opt/hermes-image/channel-plugins; \
     for plugin in dingtalk weixin qqbot; do \
