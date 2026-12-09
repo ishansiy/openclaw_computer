@@ -100,7 +100,8 @@ RUN set -eu; \
     for plugin in dingtalk weixin qqbot; do \
       pin=$(sed -n 's/^sha: //p' "plugin-catalog/${plugin}.yaml"); \
       test "${#pin}" -eq 40; \
-      /root/.local/bin/hermes plugins install "$plugin" --ref "$pin" --yes-deps --enable; \
+      /root/.local/bin/hermes plugins install "$plugin" --force --ref "$pin" --yes-deps --enable; \
+      /usr/bin/python3 -c 'import json,sys; from pathlib import Path; name,sha=sys.argv[1:]; assert json.loads((Path("/root/.hermes/plugins")/name/".hermes-catalog.json").read_text())["sha"] == sha' "$plugin" "$pin"; \
       test -s "/root/.hermes/plugins/$plugin/plugin.yaml"; \
       cp -a "/root/.hermes/plugins/$plugin" "/opt/hermes-image/channel-plugins/$plugin"; \
     done; \
